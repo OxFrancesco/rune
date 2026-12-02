@@ -148,3 +148,40 @@ fn a_new_entry_grows_into_the_room_of_one_that_went() {
     ts.begin_frame();
     assert!(ts.glyph_cache.spare.is_none(), "room nobody took goes");
 }
+
+/// Masks that went blank (as when the GPU's copy of a page is lost) stay blank on replay, and
+/// `reset_glyphs` rasterizes every glyph again, each quad sampling inked texels.
+#[test]
+fn reset_glyphs_brings_blank_masks_back() {
+    let mut ts = TextSystem::default();
+    let l = paragraph(&mut ts);
+    ts.set_glyph_inks(Color::WHITE, &[]);
+    let all = f32::NEG_INFINITY..f32::INFINITY;
+    let inked = |ts: &TextSystem, quads: &[GlyphQuad]| {
+        quads.iter().filter(|q| q.color == 0 && q.outline.is_none()).all(|q| {
+            let Some(page) = ts.atlas.page_data(q.atlas_page()) else { return false };
+            let [u, v] = q.atlas_uv().map(|c| c as usize);
+            let w = q.rect[2] as usize * if q.lcd { 3 } else { 1 };
+            (v..v + q.rect[3] as usize).any(|y| page[y * ATLAS_SIZE as usize + u..][..w].iter().any(|&t| t > 0))
+        })
+    };
+    let mut quads = Vec::new();
+    ts.begin_frame();
+    ts.glyphs_in_band_cached(&l, [0.0, 0.0], 1.0, false, all.clone(), &mut quads);
+    assert!(!quads.is_empty() && inked(&ts, &quads));
+    let placed = ts.atlas.rasterized();
+    ts.atlas.data.fill(0);
+    for page in &mut ts.atlas.pages { page.data.fill(0); }
+    ts.begin_frame();
+    quads.clear();
+    ts.glyphs_in_band_cached(&l, [0.0, 0.0], 1.0, false, all.clone(), &mut quads);
+    assert_eq!(ts.atlas.rasterized(), placed, "a replay keeps the blank masks");
+    assert!(!inked(&ts, &quads));
+    ts.reset_glyphs();
+    ts.begin_frame();
+    quads.clear();
+    ts.glyphs_in_band_cached(&l, [0.0, 0.0], 1.0, false, all, &mut quads);
+    assert!(ts.atlas.rasterized() > placed, "every glyph is rasterized again");
+    assert!(inked(&ts, &quads), "and draws");
+    assert!(ts.atlas.resident_caches.is_empty());
+}

@@ -426,7 +426,7 @@ use commit::{Measured, Measurement, Pass, unwrapped_width};
 
 pub struct Runtime<S: 'static> {
     pub state: S,
-    pub(crate) on_focus: Option<fn(&mut S, bool, &mut Tx)>,
+    pub on_focus: Option<fn(&mut S, bool, &mut Tx)>,
     /// `App::on_modifiers`, and the modifiers it last heard.
     pub(crate) on_mods: Option<fn(&mut S, crate::Mods, &mut Tx)>,
     mods_heard: crate::Mods,

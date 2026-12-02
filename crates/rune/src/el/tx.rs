@@ -91,6 +91,8 @@ pub struct Tx {
     pub(crate) rewind: Option<Option<crate::rewind::Rewind>>,
     pub(crate) font_smoothing: Option<crate::text::FontSmoothing>,
     pub(crate) font_families: Option<(String, String)>,
+    /// `Tx::reset_glyphs`.
+    pub(crate) reset_glyphs: bool,
     pub(crate) blur: bool,
     /// `Tx::focus` and `Tx::return_focus`: the key, whether its ring shows, and which asked.
     pub(crate) focus_to: Option<(String, bool, FocusAsk)>,
@@ -580,6 +582,14 @@ impl Tx {
     /// (each mode's stay cached). Blending is separate ([`Self::set_srgb_blend`]).
     pub fn set_font_smoothing(&mut self, mode: crate::text::FontSmoothing) {
         self.font_smoothing = Some(mode);
+    }
+
+    /// Drop every glyph mask this window holds (the atlas pages, the cached glyph runs and the
+    /// cached layers that drew them), so the next frame rasterizes each glyph again, as a fresh
+    /// launch would. A recovery for text that draws with letters missing: whatever went wrong
+    /// with the masks the GPU holds, this frame starts them over. It costs one screen of glyphs.
+    pub fn reset_glyphs(&mut self) {
+        self.reset_glyphs = true;
     }
 
     /// Put `sans` and `mono` (CSS family lists, as `App::families` takes them) behind the

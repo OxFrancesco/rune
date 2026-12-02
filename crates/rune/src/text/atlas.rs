@@ -321,6 +321,16 @@ impl Atlas {
         }
     }
 
+    /// Evicts every page and marks everything for upload again: no mask, fill or icon is left,
+    /// and every cached layer draws again (`TextSystem::reset_glyphs`).
+    pub(crate) fn reset(&mut self) {
+        for page in 0..self.page_count() {
+            self.evict_page(page);
+        }
+        self.fills.clear();
+        self.invalidate();
+    }
+
     pub(crate) fn begin_frame(&mut self, pinned_mask: u32) {
         // A text flight's glyphs keep their outline records until it lands.
         if self.outlines.begin_frame(pinned_mask != 0) {

@@ -549,6 +549,14 @@ impl TextSystem {
         let _ = self.begin_frame_pinned(0);
     }
 
+    /// Drops every glyph mask (all atlas pages, queued fills, icons), the cached glyph runs and
+    /// the cached layers' residency, so the next paint places every glyph again from scratch
+    /// (`Tx::reset_glyphs`).
+    pub fn reset_glyphs(&mut self) {
+        self.atlas.reset();
+        self.forget_raster_state();
+    }
+
     /// Forgets every text's raster path and cached glyph runs, so the next paint places every
     /// glyph as a text seen for the first time would (`RUNE_RASTER_CHECK`).
     pub(crate) fn forget_raster_state(&mut self) {
