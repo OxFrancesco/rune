@@ -611,6 +611,9 @@ impl Gpu {
     fn new_wgpu_instance(backends: wgpu::Backends) -> wgpu::Instance {
         let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
         descriptor.backends = backends;
+        // Allow Mesa dev Vulkan drivers that report conformance_version 0.0.0.0 (e.g. Asahi/Aurora
+        // Borealis/Honeykrisp on Apple Silicon Linux), and honor WGPU_* flag overrides.
+        descriptor.flags = (descriptor.flags | wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER).with_env();
         descriptor.flags.remove(wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL);
         // An HWND's DXGI swapchain is opaque only; DirectComposition composites alpha on every GPU.
         descriptor.backend_options.dx12.presentation_system = wgpu::Dx12SwapchainKind::DxgiFromVisual;
